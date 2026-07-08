@@ -16,7 +16,7 @@ def scenario_trace_default_fills_sibling_gap():
             pass
         with LLMObs.llm(name="second-sibling", model_name="m") as second:
             pass
-    show("root (no explicit session)", root)          # -> sess-A (trace default, at finish? see note)
+    show("root (no explicit session)", root)          # -> None currently (parent-adoption gap; see NOTE)
     show("first (explicit)", first)                    # -> sess-A
     show("second-sibling (gap)", second)               # -> sess-A (trace default)
 
