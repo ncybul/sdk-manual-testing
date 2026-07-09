@@ -1,5 +1,0 @@
-# dd-trace-py must be installed separately (editable install of a local checkout
-# on the session-propagation branch, or `pip install "ddtrace @ git+https://github.com/DataDog/dd-trace-py.git@nicole-cybul/llmobs-session-id-distributed-propagation"`).
-# These are just the extra deps used by the distributed HTTP demo.
-flask
-requests
