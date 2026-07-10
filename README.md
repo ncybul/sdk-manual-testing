@@ -14,6 +14,7 @@ The behavior under test (per the session-propagation PRs):
 |---|---|---|
 | Python | [`python/`](./python) | [dd-trace-py#18952](https://github.com/DataDog/dd-trace-py/pull/18952) |
 | Node.js | [`node/`](./node) | [dd-trace-js#9279](https://github.com/DataDog/dd-trace-js/pull/9279) |
+| Go | [`go/`](./go) | [dd-trace-go#5011](https://github.com/DataDog/dd-trace-go/pull/5011) |
 
 Common env for both (spans go to LLM Observability under the `sdk-manual-testing` app):
 
@@ -54,3 +55,25 @@ npm install /path/to/dd-trace-js      # or: npm install DataDog/dd-trace-js#<bra
 node in_process.js
 node cross_service.js
 ```
+
+## Go (`go/`)
+
+Point the module at a local dd-trace-go checkout on the PR branch, tidy, then run.
+Go validates the API key format, so `DD_API_KEY` must be a real (or format-valid,
+32-hex-char) key — enable succeeds even if submission later 403s.
+
+```bash
+cd go
+go mod edit -replace github.com/DataDog/dd-trace-go/v2=/path/to/dd-trace-go
+go mod tidy
+go run . cross-service     # session set in service A propagates to service B (prints PASS)
+go run . in-process        # session on the root is inherited by descendants
+```
+
+Notes:
+- Go implements **cross-service propagation only** — no trace-level default. A sibling
+  under a session-less parent is *not* auto-grouped (unlike Python/Node); descendants of a
+  session-bearing span still inherit via the parent chain.
+- `cross_service.go` verifies propagation by inspecting the `_dd.p.llmobs_sid` value on
+  the injected `x-datadog-tags` header (there's no public API to read a span's session in Go).
+- Agent-connection errors are expected without a local Agent; LLMObs still ships agentless.
