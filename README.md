@@ -1,36 +1,56 @@
 # sdk-manual-testing
 
-Minimal scripts for manually testing LLMObs `session_id` propagation
-([dd-trace-py#18952](https://github.com/DataDog/dd-trace-py/pull/18952)).
+Minimal scripts for manually testing LLMObs `session_id` propagation across the
+Datadog tracing SDKs. Each language lives in its own directory.
 
-## Setup
+The behavior under test (per the session-propagation PRs):
+- A `session_id` set in a trace propagates to the spans that follow it (the first
+  session becomes the trace-level default; later spans, including those under a
+  session-less parent, inherit it).
+- It propagates across service boundaries via the `_dd.p.llmobs_sid` tag.
+- An explicit `session_id` on a span still overrides locally.
 
-Install a dd-trace-py that has the session-propagation changes (editable install
-of a local checkout on the PR branch is easiest):
+| Language | Directory | PR |
+|---|---|---|
+| Python | [`python/`](./python) | [dd-trace-py#18952](https://github.com/DataDog/dd-trace-py/pull/18952) |
+| Node.js | [`node/`](./node) | [dd-trace-js#9279](https://github.com/DataDog/dd-trace-js/pull/9279) |
+
+Common env for both (spans go to LLM Observability under the `sdk-manual-testing` app):
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -e /path/to/dd-trace-py
 export DD_API_KEY=<your-api-key>
 export DD_SITE=datadoghq.com          # or datad0g.com for staging
 export DD_LLMOBS_ML_APP=sdk-manual-testing
 ```
 
-Scripts run in agentless mode, so spans show up under the `sdk-manual-testing`
-app in LLM Observability.
+Each directory has two scripts:
+- `in_process.*` — trace-default fill + explicit override, in one process.
+- `cross_service.*` — a `session_id` set in service A is inherited by service B.
 
-## Scripts
+Each prints the resolved `session_id` per span (and/or the propagated value) and
+flushes to LLMObs so you can confirm session grouping in the UI.
 
-| Script | Scenario |
-|---|---|
-| `in_process.py` | A `session_id` set in a trace propagates to the following spans (incl. a sibling under a session-less parent); an explicit `session_id` still overrides. |
-| `cross_service.py` | A `session_id` set in service A propagates across a distributed boundary to service B's spans. |
+## Python (`python/`)
+
+Install a dd-trace-py with the changes (editable install of a local checkout on
+the PR branch), then run:
 
 ```bash
-python in_process.py
-python cross_service.py
+pip install -e /path/to/dd-trace-py
+python python/in_process.py
+python python/cross_service.py
 ```
 
-Each prints the resolved `session_id` per span (via the internal
-`get_llmobs_session_id` helper) and flushes to LLMObs so you can confirm session
-grouping in the UI.
+## Node.js (`node/`)
+
+Install a dd-trace-js with the changes, then run. The cross-service script uses a
+real HTTP call, so keep APM tracing enabled (the default); LLMObs still ships
+agentless, so a local Agent isn't required (you may see harmless Agent-connection
+warnings).
+
+```bash
+cd node
+npm install /path/to/dd-trace-js      # or: npm install DataDog/dd-trace-js#<branch>
+node in_process.js
+node cross_service.js
+```

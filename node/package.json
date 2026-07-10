@@ -1,0 +1,8 @@
+{
+  "name": "sdk-manual-testing-node",
+  "private": true,
+  "description": "Manual test scripts for LLMObs session_id propagation (dd-trace-js)",
+  "dependencies": {
+    "dd-trace": "*"
+  }
+}
